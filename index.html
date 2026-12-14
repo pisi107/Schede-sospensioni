@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Sospensioni - Gestione Schede Piloti</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Roboto Condensed for crisp racing tabular look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        racing: ['Roboto Condensed', 'sans-serif'],
+                    },
+                    colors: {
+                        racing: {
+                            red: '#E10600',
+                            redDark: '#B80500',
+                            black: '#0A0A0A',
+                            dark: '#141414',
+                            card: '#1C1C1C',
+                            border: '#2E2E2E'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0A0A0A;
+            color: #FFFFFF;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0A0A0A;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2E2E2E;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #E10600;
+        }
+
+        /* Sheet Input Focus & Transitions */
+        .sheet-input {
+            transition: all 0.15s ease;
+        }
+        .sheet-input:focus {
+            outline: none;
+            background-color: #FFF5F5 !important;
+            box-shadow: inset 0 0 0 2px #E10600;
+        }
+
+        /* Print Media Styles: Clean A4 White Sheet with Black & Red borders */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+
+            body {
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            #app-container {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            #sheet-paper {
+                box-shadow: none !important;
+                border: 2px solid #000000 !important;
+                border-radius: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 12px !important;
+            }
+
+            /* Force side-by-side FORK & SHOCK columns in print */
+            #columns-grid {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 14px !important;
+            }
+
+            .print-header-red {
+                background-color: #E10600 !important;
+                color: #FFFFFF !important;
+            }
+
+            .print-header-black {
+                background-color: #0A0A0A !important;
+                color: #FFFFFF !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-racing-red selection:text-white">
+
+    <!-- Top Navigation Bar (Hidden on Print) -->
+    <header class="no-print sticky top-0 z-30 bg-racing-dark border-b-2 border-racing-red shadow-lg">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div onclick="goHome()" class="flex items-center gap-3 cursor-pointer group">
+                <div class="w-10 h-10 rounded-lg bg-racing-red flex items-center justify-center shadow-md group-hover:bg-racing-redDark transition">
+                    <!-- Suspension Coil SVG Icon -->
+                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v3M12 19v3M8 5h8M7 9l10 2M7 13l10 2M8 19h8"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-racing text-xl sm:text-2xl font-extrabold tracking-wider uppercase leading-none text-white">
+                        SETUP <span class="text-racing-red">SUSPENSION</span>
+                    </h1>
+                    <p class="text-[11px] text-neutral-400 font-medium tracking-wide uppercase mt-0.5">Archivio Schede &amp; Tarature Piloti</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="nav-home-btn" onclick="goHome()" class="hidden px-3 py-2 rounded-lg bg-racing-card hover:bg-neutral-800 border border-racing-border text-sm font-semibold text-white flex items-center gap-2 transition">
+                    <svg class="w-4 h-4 text-racing-red" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <span>Cartelle Piloti</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Application Container -->
+    <main id="app-container" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+        
+        <!-- VIEW 1: HOME - CARTELLE PILOTI -->
+        <section id="view-home" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-racing-dark p-5 rounded-xl border border-racing-border">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-white flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-racing-red rounded-sm inline-block"></span>
+                        Cartelle Piloti
+                    </h2>
+                    <p class="text-sm text-neutral-400 mt-1">Seleziona la cartella di un pilota per vedere lo storico o compilare una nuova scheda.</p>
+                </div>
+                <button onclick="openPilotModal()" class="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-racing-red hover:bg-racing-redDark active:scale-[0.99] text-white font-bold text-sm uppercase tracking-wider shadow-lg shadow-red-950/40 flex items-center justify-center gap-2 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Nuova Cartella Pilota</span>
+                </button>
+            </div>
+
+            <!-- Search bar for quick filtering when many pilots exist -->
+            <div class="relative">
+                <input type="text" id="pilot-search" oninput="renderPilots()" placeholder="Cerca pilota per nome..." class="w-full bg-racing-dark border border-racing-border focus:border-racing-red rounded-xl pl-11 pr-4 py-3 text-white placeholder-neutral-500 text-sm focus:outline-none transition">
+                <svg class="w-5 h-5 text-neutral-500 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+
+            <!-- Pilots Grid -->
+            <div id="pilots-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Pilot cards injected by JS -->
+            </div>
+        </section>
+
+        <!-- VIEW 2: PILOT FOLDER - STORICO SCHEDE DEL PILOTA -->
+        <section id="view-folder" class="hidden space-y-6">
+            <!-- Folder Top Header -->
+            <div class="bg-racing-dark p-5 rounded-xl border border-racing-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-3">
+                    <button onclick="goHome()" title="Torna alle cartelle" class="p-2.5 rounded-xl bg-racing-card hover:bg-neutral-800 border border-racing-border text-white transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-racing-red text-white rounded">Cartella Pilota</span>
+                            <button onclick="openEditPilotModal()" class="text-xs text-neutral-400 hover:text-white underline cursor-pointer">Rinomina</button>
+                        </div>
+                        <h2 id="folder-pilot-name" class="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white mt-1">PILOTA</h2>
+                    </div>
+                </div>
+
+                <button onclick="createNewSheet()" class="w-full sm:w-auto px-6 py-4 rounded-xl bg-racing-red hover:bg-racing-redDark active:scale-[0.99] text-white font-extrabold text-base uppercase tracking-wider shadow-lg shadow-red-950/50 flex items-center justify-center gap-2 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Nuova Scheda</span>
+                </button>
+            </div>
+
+            <!-- Saved Sheets List -->
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-widest text-neutral-400 mb-3 px-1">Schede Salvate in questa cartella</h3>
+                <div id="sheets-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Saved sheets injected by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: SHEET EDITOR & SAVED SHEET VIEW -->
+        <section id="view-sheet" class="hidden space-y-4">
+            
+            <!-- Action Toolbar (Hidden when printing) -->
+            <div class="no-print bg-racing-dark p-3.5 rounded-xl border border-racing-border flex flex-wrap items-center justify-between gap-3">
+                <button onclick="backToFolder()" class="px-3.5 py-2.5 rounded-lg bg-racing-card hover:bg-neutral-800 border border-racing-border text-white text-sm font-bold flex items-center gap-2 transition cursor-pointer">
+                    <svg class="w-4 h-4 text-racing-red" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <span>Cartella <span id="toolbar-pilot-name" class="text-neutral-300">Pilota</span></span>
+                </button>
+
+                <!-- Mode Badge -->
+                <div id="sheet-mode-badge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-racing-red/20 text-racing-red border border-racing-red/40">
+                    Compilazione Scheda
+                </div>
+
+                <!-- Buttons for VIEWING a saved sheet -->
+                <div id="view-mode-actions" class="hidden flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                    <button onclick="printCurrentSheet()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-lg bg-racing-red hover:bg-racing-redDark text-white text-sm font-extrabold uppercase tracking-wide flex items-center justify-center gap-2 shadow-md transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                        <span>Stampa Scheda</span>
+                    </button>
+
+                    <button onclick="shareCurrentSheet()" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-lg bg-white hover:bg-neutral-200 text-black text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                        <svg class="w-4 h-4 text-racing-red" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                        </svg>
+                        <span>Inoltra</span>
+                    </button>
+
+                    <button onclick="switchToEditMode()" class="px-3.5 py-2.5 rounded-lg bg-racing-card hover:bg-neutral-800 border border-racing-border text-white text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        <span>Modifica</span>
+                    </button>
+
+                    <button onclick="duplicateCurrentSheet()" title="Crea nuova scheda copiando questi dati" class="px-3.5 py-2.5 rounded-lg bg-racing-card hover:bg-neutral-800 border border-racing-border text-white text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+                        <svg class="w-4 h-4 text-neutral-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        <span class="hidden md:inline">Duplica</span>
+                    </button>
+
+                    <button onclick="requestDeleteSheet()" title="Elimina scheda" class="p-2.5 rounded-lg bg-racing-card hover:bg-red-950 border border-racing-border hover:border-racing-red text-neutral-400 hover:text-racing-red transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- THE SUSPENSION TECHNICAL SHEET (High-contrast White Paper Card for Crystal-Clear Reading & Printing) -->
+            <div id="sheet-paper" class="bg-white text-black rounded-xl shadow-2xl border-2 border-neutral-800 p-4 sm:p-7 max-w-4xl mx-auto">
+                
+                <!-- Top Racing Header & Quick Notes -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-4 border-b-2 border-black">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-racing-red print-header-red text-white font-racing font-extrabold text-2xl sm:text-3xl px-3.5 py-1 tracking-wider uppercase italic">
+                            SUSPENSION
+                        </div>
+                        <div class="leading-tight">
+                            <div class="font-black text-sm sm:text-base uppercase tracking-wider text-black">SCHEDA TARATURA</div>
+                            <div class="text-xs font-semibold text-neutral-600 uppercase">Fork &amp; Shock Setup Sheet</div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Top Handwritten-style Note Box -->
+                    <div class="flex-1 sm:max-w-xs">
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-racing-red mb-0.5">Note Rapide / Aggiornamenti</label>
+                        <input type="text" id="field-quickNote" placeholder="Es. FORK COMP -20 / SHOCK -19" class="sheet-input w-full border border-neutral-400 bg-neutral-50 px-2.5 py-1.5 text-xs sm:text-sm font-bold text-black uppercase placeholder-neutral-400">
+                    </div>
+                </div>
+
+                <!-- Metadata Grid (Date, Driver, Kg x H / Brand, Typ, Year, Track) -->
+                <div class="border-2 border-black mb-5">
+                    <!-- Row 1: Date | Driver | Kg x H -->
+                    <div class="grid grid-cols-12 border-b border-black">
+                        <div class="col-span-4 sm:col-span-3 border-r border-black p-1.5 sm:p-2">
+                            <label class="block text-[10px] font-extrabold uppercase text-neutral-600 leading-none mb-1">Date</label>
+                            <input type="text" id="field-date" placeholder="GG/MM/AA" class="sheet-input w-full bg-transparent text-sm sm:text-base font-extrabold text-black uppercase">
+                        </div>
+                        <div class="col-span-8 sm:col-span-6 border-r-0 sm:border-r border-black p-1.5 sm:p-2">
+                            <label class="block text-[10px] font-extrabold uppercase text-neutral-600 leading-none mb-1">Driver</label>
+                            <input type="text" id="field-driver" placeholder="Nome Pilota" class="sheet-input w-full bg-transparent text-sm sm:text-base font-extrabold text-black uppercase">
+                        </div>
+                        <div class="col-span-12 sm:col-span-3 border-t sm:border-t-0 border-black p-1.5 sm:p-2">
+                            <label class="block text-[10px] font-extrabold uppercase text-neutral-600 leading-none mb-1">Kg x H</label>
+                            <input type="text" id="field-kgH" placeholder="Es. 75 Kg" class="sheet-input w-full bg-transparent text-sm sm:text-base font-extrabold text-black">
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Brand | Typ | Year | Track -->
+                    <div class="grid grid-cols-12">
+                        <div class="col-span-6 sm:col-span-3 border-r border-b sm:border-b-0 border-black p-1.5 sm:p-2">
+                            <label class="block text-[10px] font-extrabold uppercase text-neutral-600 leading-none mb-1">Brand</label>
+                            <input type="text" id="field-brand" placeholder="Es. KTM" class="sheet-input w-full bg-transparent text-sm sm:text-base font-extrabold text-black uppercase">
+                        </div>
+                        <div class="col-span-6 sm:col-span-3 border-r-0 sm:border-r border-b sm:border-b-0 border-black p-1.5 sm:p-2">
+                            <label class="block text-[10px] font-extrabold uppercase text-neutral-600 leading-none mb-1">Typ</label>
+                            <input type="text" id="field-typ" placeholder="Es. SXF 250" class="sheet-input w-full bg-transparent text-sm sm:text-base font-extrabold text-black uppercase">
+                        </div>
+                        <div class="col-span-4 sm:col-span-2 border-r border-black p-1.5 sm:p-2">
+                            <label class="block text-[10px] font-extrabold uppercase text-neutral-600 leading-none mb-1">Year</label>
+                            <input type="text" id="field-year" placeholder="Es. 23" class="sheet-input w-full bg-transparent text-sm sm:text-base font-extrabold text-black uppercase">
+                        </div>
+                        <div class="col-span-8 sm:col-span-4 p-1.5 sm:p-2">
+                            <label class="block text-[10px] font-extrabold uppercase text-neutral-600 leading-none mb-1">Track</label>
+                            <input type="text" id="field-track" placeholder="Es. CROSS / Pista" class="sheet-input w-full bg-transparent text-sm sm:text-base font-extrabold text-black uppercase">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Two Columns: FORK (Left) & SHOCK (Right) -->
+                <div id="columns-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+                    
+                    <!-- LEFT COLUMN: FORK -->
+                    <div class="border-2 border-black flex flex-col">
+                        <div class="bg-racing-red print-header-red text-white font-racing font-extrabold text-lg tracking-widest text-center py-1.5 uppercase border-b-2 border-black">
+                            FORK
+                        </div>
+                        <table class="w-full border-collapse text-sm flex-1">
+                            <tbody>
+                                <tr class="border-b border-black">
+                                    <td class="w-5/12 bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Type</td>
+                                    <td class="w-7/12 p-0"><input type="text" id="fork-type" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Marked</td>
+                                    <td class="p-0"><input type="text" id="fork-marked" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Setting</td>
+                                    <td class="p-0"><input type="text" id="fork-setting" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Dyno Setting</td>
+                                    <td class="p-0"><input type="text" id="fork-dynoSetting" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Compressione</td>
+                                    <td class="p-0"><input type="text" id="fork-compressione" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Ritorno</td>
+                                    <td class="p-0"><input type="text" id="fork-ritorno" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Molle/Air</td>
+                                    <td class="p-0"><input type="text" id="fork-molleAir" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">P/C</td>
+                                    <td class="p-0"><input type="text" id="fork-pc" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Oil Level</td>
+                                    <td class="p-0"><input type="text" id="fork-oilLevel" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Type Oil</td>
+                                    <td class="p-0"><input type="text" id="fork-typeOil" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Sfilamento</td>
+                                    <td class="p-0"><input type="text" id="fork-sfilamento" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr>
+                                    <td class="bg-neutral-100 font-bold text-neutral-500 px-2.5 py-2 border-r border-black text-xs">Altro / Note</td>
+                                    <td class="p-0"><input type="text" id="fork-extra" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- RIGHT COLUMN: SHOCK -->
+                    <div class="border-2 border-black flex flex-col">
+                        <div class="bg-racing-red print-header-red text-white font-racing font-extrabold text-lg tracking-widest text-center py-1.5 uppercase border-b-2 border-black">
+                            SHOCK
+                        </div>
+                        <table class="w-full border-collapse text-sm flex-1">
+                            <tbody>
+                                <tr class="border-b border-black">
+                                    <td colspan="2" class="w-5/12 bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Type</td>
+                                    <td class="w-7/12 p-0"><input type="text" id="shock-type" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td colspan="2" class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Marked</td>
+                                    <td class="p-0"><input type="text" id="shock-marked" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td colspan="2" class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Setting</td>
+                                    <td class="p-0"><input type="text" id="shock-setting" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td colspan="2" class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Dyno Setting</td>
+                                    <td class="p-0"><input type="text" id="shock-dynoSetting" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <!-- Split Comp. Alte / Basse -->
+                                <tr class="border-b border-black">
+                                    <td rowspan="2" class="w-16 bg-neutral-200 font-extrabold text-black text-center px-1 py-2 border-r border-black text-xs uppercase">Comp.</td>
+                                    <td class="bg-neutral-100 font-bold text-black px-2 py-2 border-r border-black">Alte</td>
+                                    <td class="p-0"><input type="text" id="shock-compAlte" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td class="bg-neutral-100 font-bold text-black px-2 py-2 border-r border-black">Basse</td>
+                                    <td class="p-0"><input type="text" id="shock-compBasse" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td colspan="2" class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Ritorno</td>
+                                    <td class="p-0"><input type="text" id="shock-ritorno" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td colspan="2" class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Molla</td>
+                                    <td class="p-0"><input type="text" id="shock-molla" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td colspan="2" class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">P/C</td>
+                                    <td class="p-0"><input type="text" id="shock-pc" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td colspan="2" class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Lunghezza</td>
+                                    <td class="p-0"><input type="text" id="shock-lunghezza" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr class="border-b border-black">
+                                    <td colspan="2" class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Neg. Senza pilot.</td>
+                                    <td class="p-0"><input type="text" id="shock-negSenza" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2" class="bg-neutral-100 font-bold text-black px-2.5 py-2 border-r border-black">Neg. Con pilot.</td>
+                                    <td class="p-0"><input type="text" id="shock-negCon" class="sheet-input w-full px-2.5 py-2 font-extrabold text-center text-black bg-transparent"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+                <!-- Bottom Mandatory Reminder Banner -->
+                <div class="bg-racing-black print-header-black text-white border-2 border-black py-2 px-4 text-center font-racing font-extrabold text-sm sm:text-base tracking-widest uppercase">
+                    <span class="text-racing-red">★</span> CLICK CONTARE SEMPRE DA TUTTO CHIUSO! <span class="text-racing-red">★</span>
+                </div>
+
+            </div>
+
+            <!-- Bottom Primary Action Bar for EDIT / NEW Mode (Hidden in View Mode & Print) -->
+            <div id="edit-mode-footer" class="no-print max-w-4xl mx-auto pt-2 pb-8 flex flex-col sm:flex-row items-center justify-end gap-3">
+                <button onclick="backToFolder()" class="w-full sm:w-auto px-5 py-4 rounded-xl bg-racing-card hover:bg-neutral-800 border border-racing-border text-neutral-300 font-bold text-sm uppercase tracking-wider transition cursor-pointer">
+                    Annulla
+                </button>
+                <button onclick="saveSheet(false)" class="w-full sm:w-auto px-6 py-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer">
+                    <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    <span>Solo Salva</span>
+                </button>
+                <button onclick="saveSheet(true)" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-racing-red hover:bg-racing-redDark active:scale-[0.99] text-white font-black text-base uppercase tracking-wider shadow-xl shadow-red-950/60 flex items-center justify-center gap-2.5 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                    </svg>
+                    <span>Salva e Stampa</span>
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- MODAL: NEW / RENAME PILOT FOLDER -->
+    <div id="pilot-modal" class="no-print hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-racing-dark border-2 border-racing-red rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 id="pilot-modal-title" class="text-xl font-black uppercase tracking-tight text-white">Nuova Cartella Pilota</h3>
+                <button onclick="closePilotModal()" class="text-neutral-400 hover:text-white p-1 cursor-pointer">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-2">Nome e Cognome Pilota</label>
+                <input type="text" id="pilot-name-input" onkeydown="if(event.key==='Enter') confirmPilotModal()" placeholder="Es. Rossi M." class="w-full bg-racing-black border border-racing-border focus:border-racing-red rounded-xl px-4 py-3.5 text-white font-bold text-base uppercase focus:outline-none">
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button onclick="closePilotModal()" class="px-4 py-3 rounded-xl bg-racing-card hover:bg-neutral-800 text-neutral-300 font-bold text-sm uppercase cursor-pointer">Annulla</button>
+                <button onclick="confirmPilotModal()" class="px-6 py-3 rounded-xl bg-racing-red hover:bg-racing-redDark text-white font-extrabold text-sm uppercase tracking-wider cursor-pointer">Crea Cartella</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CUSTOM CONFIRMATION (No native alert/confirm) -->
+    <div id="confirm-modal" class="no-print hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-racing-dark border-2 border-racing-border rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+            <h3 id="confirm-title" class="text-lg font-black uppercase text-white">Conferma Eliminazione</h3>
+            <p id="confirm-message" class="text-sm text-neutral-300">Sei sicuro di voler eliminare questo elemento?</p>
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-racing-card hover:bg-neutral-800 text-neutral-300 font-bold text-sm cursor-pointer">Annulla</button>
+                <button id="confirm-action-btn" class="px-5 py-2.5 rounded-xl bg-racing-red hover:bg-racing-redDark text-white font-extrabold text-sm uppercase cursor-pointer">Elimina</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+        <div class="bg-white text-black border-l-4 border-racing-red px-5 py-3 rounded-xl shadow-2xl font-bold text-sm flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-racing-red"></span>
+            <span id="toast-text">Operazione completata</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // STATE & STORAGE MANAGEMENT
+        // ==========================================
+        const STORAGE_KEY = 'suspension_setup_app_v1';
+
+        let appData = {
+            pilots: []
+        };
+
+        let currentPilotId = null;
+        let currentSheetId = null;
+        let isEditMode = false;
+        let pilotModalMode = 'create'; // 'create' or 'rename'
+
+        // Field mapping IDs for the suspension sheet
+        const SHEET_FIELDS = [
+            'field-quickNote',
+            'field-date', 'field-driver', 'field-kgH',
+            'field-brand', 'field-typ', 'field-year', 'field-track',
+            'fork-type', 'fork-marked', 'fork-setting', 'fork-dynoSetting',
+            'fork-compressione', 'fork-ritorno', 'fork-molleAir', 'fork-pc',
+            'fork-oilLevel', 'fork-typeOil', 'fork-sfilamento', 'fork-extra',
+            'shock-type', 'shock-marked', 'shock-setting', 'shock-dynoSetting',
+            'shock-compAlte', 'shock-compBasse', 'shock-ritorno', 'shock-molla',
+            'shock-pc', 'shock-lunghezza', 'shock-negSenza', 'shock-negCon'
+        ];
+
+        // Load data or initialize with the example sheet from user's photo
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    appData = JSON.parse(raw);
+                } else {
+                    seedInitialExampleData();
+                }
+            } catch (e) {
+                console.error("Errore lettura dati:", e);
+                seedInitialExampleData();
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                showToast("Errore durante il salvataggio locale");
+            }
+        }
+
+        // Pre-populate 1 example folder ("INVERNIZZI S.") with the exact sheet from the reference photo
+        function seedInitialExampleData() {
+            const samplePilotId = 'pilot_demo_1';
+            appData = {
+                pilots: [
+                    {
+                        id: samplePilotId,
+                        name: 'INVERNIZZI S.',
+                        createdAt: Date.now(),
+                        sheets: [
+                            {
+                                id: 'sheet_demo_1',
+                                updatedAt: Date.now(),
+                                data: {
+                                    'field-quickNote': 'FORK COMP -20 / SHOCK BASE -19',
+                                    'field-date': '24/05/23',
+                                    'field-driver': 'INVERNIZZI S.',
+                                    'field-kgH': '75 Kg',
+                                    'field-brand': 'KTM',
+                                    'field-typ': 'SXF 250',
+                                    'field-year': '23',
+                                    'field-track': 'CROSS',
+                                    'fork-type': 'WP',
+                                    'fork-marked': '',
+                                    'fork-setting': '',
+                                    'fork-dynoSetting': '',
+                                    'fork-compressione': '15',
+                                    'fork-ritorno': '15',
+                                    'fork-molleAir': '0,48',
+                                    'fork-pc': '2 GIRI',
+                                    'fork-oilLevel': '380 ml',
+                                    'fork-typeOil': '01M',
+                                    'fork-sfilamento': '2 LINEA',
+                                    'fork-extra': '',
+                                    'shock-type': 'WP',
+                                    'shock-marked': '',
+                                    'shock-setting': '',
+                                    'shock-dynoSetting': '',
+                                    'shock-compAlte': '1,5 G',
+                                    'shock-compBasse': '15',
+                                    'shock-ritorno': '20',
+                                    'shock-molla': '4.2',
+                                    'shock-pc': '',
+                                    'shock-lunghezza': '',
+                                    'shock-negSenza': '40/42 mm',
+                                    'shock-negCon': '105 mm'
+                                }
+                            }
+                        ]
+                    }
+                ]
+            };
+            saveData();
+        }
+
+        // ==========================================
+        // NAVIGATION & VIEWS
+        // ==========================================
+        function showView(viewId) {
+            ['view-home', 'view-folder', 'view-sheet'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+
+            const navHomeBtn = document.getElementById('nav-home-btn');
+            if (viewId === 'view-home') {
+                navHomeBtn.classList.add('hidden');
+            } else {
+                navHomeBtn.classList.remove('hidden');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goHome() {
+            currentPilotId = null;
+            currentSheetId = null;
+            renderPilots();
+            showView('view-home');
+        }
+
+        function openFolder(pilotId) {
+            currentPilotId = pilotId;
+            currentSheetId = null;
+            const pilot = getPilot(pilotId);
+            if (!pilot) return goHome();
+
+            document.getElementById('folder-pilot-name').textContent = pilot.name;
+            renderSheetsList();
+            showView('view-folder');
+        }
+
+        function backToFolder() {
+            if (currentPilotId) {
+                openFolder(currentPilotId);
+            } else {
+                goHome();
+            }
+        }
+
+        function getPilot(id) {
+            return appData.pilots.find(p => p.id === id);
+        }
+
+        function getSheet(pilot, sheetId) {
+            if (!pilot) return null;
+            return pilot.sheets.find(s => s.id === sheetId);
+        }
+
+        // ==========================================
+        // RENDER PILOTS (HOME)
+        // ==========================================
+        function renderPilots() {
+            const grid = document.getElementById('pilots-grid');
+            const query = (document.getElementById('pilot-search').value || '').trim().toLowerCase();
+            grid.innerHTML = '';
+
+            const filtered = appData.pilots.filter(p => p.name.toLowerCase().includes(query));
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-racing-dark border border-dashed border-racing-border rounded-xl p-10 text-center">
+                        <p class="text-neutral-400 font-semibold">Nessuna cartella pilota trovata.</p>
+                        <button onclick="openPilotModal()" class="mt-4 px-5 py-2.5 rounded-lg bg-racing-red text-white font-bold text-sm uppercase cursor-pointer">
+                            + Crea Prima Cartella
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(pilot => {
+                const count = pilot.sheets.length;
+                const lastSheet = pilot.sheets[0];
+                const lastSummary = lastSheet
+                    ? `${lastSheet.data['field-brand'] || ''} ${lastSheet.data['field-typ'] || ''} • ${lastSheet.data['field-date'] || ''}`.trim()
+                    : 'Nessuna scheda compilata';
+
+                const card = document.createElement('div');
+                card.className = 'group bg-racing-dark hover:bg-racing-card border border-racing-border hover:border-racing-red rounded-xl p-5 transition-all cursor-pointer relative flex flex-col justify-between shadow-md';
+                card.onclick = () => openFolder(pilot.id);
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="w-11 h-11 rounded-lg bg-racing-black border border-racing-border group-hover:border-racing-red flex items-center justify-center transition">
+                                <!-- Folder SVG -->
+                                <svg class="w-6 h-6 text-racing-red" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/>
+                                </svg>
+                            </div>
+                            <button onclick="event.stopPropagation(); requestDeletePilot('${pilot.id}')" title="Elimina cartella" class="p-2 rounded-lg text-neutral-500 hover:text-racing-red hover:bg-racing-black transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <h3 class="text-xl font-black uppercase tracking-tight text-white mt-4 group-hover:text-racing-red transition truncate">
+                            ${escapeHtml(pilot.name)}
+                        </h3>
+                        <p class="text-xs text-neutral-400 mt-1 truncate">${escapeHtml(lastSummary)}</p>
+                    </div>
+
+                    <div class="mt-5 pt-3 border-t border-racing-border flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded bg-white text-black">
+                            ${count} ${count === 1 ? 'Scheda' : 'Schede'}
+                        </span>
+                        <span class="text-xs font-bold text-racing-red uppercase flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                            Apri Cartella
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // RENDER SHEETS IN FOLDER
+        // ==========================================
+        function renderSheetsList() {
+            const pilot = getPilot(currentPilotId);
+            const list = document.getElementById('sheets-list');
+            list.innerHTML = '';
+
+            if (!pilot || pilot.sheets.length === 0) {
+                list.innerHTML = `
+                    <div class="col-span-full bg-racing-dark border border-dashed border-racing-border rounded-xl p-10 text-center">
+                        <p class="text-neutral-300 font-bold text-base">Questa cartella è ancora vuota.</p>
+                        <p class="text-sm text-neutral-500 mt-1">Clicca sul pulsante rosso "Nuova Scheda" per inserire la prima taratura.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            pilot.sheets.forEach(sheet => {
+                const d = sheet.data || {};
+                const bike = [d['field-brand'], d['field-typ'], d['field-year']].filter(Boolean).join(' ') || 'Moto non specificata';
+                const track = d['field-track'] || 'Pista non specificata';
+                const dateStr = d['field-date'] || 'Senza data';
+                const note = d['field-quickNote'] || '';
+
+                const item = document.createElement('div');
+                item.className = 'group bg-racing-dark hover:bg-racing-card border border-racing-border hover:border-racing-red rounded-xl p-5 transition cursor-pointer flex flex-col justify-between shadow-md';
+                item.onclick = () => openSavedSheet(sheet.id);
+
+                item.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded bg-racing-red text-white font-extrabold text-xs uppercase tracking-wider">
+                                ${escapeHtml(dateStr)}
+                            </span>
+                            <span class="text-xs font-bold uppercase text-neutral-400 bg-racing-black px-2.5 py-1 rounded border border-racing-border">
+                                ${escapeHtml(track)}
+                            </span>
+                        </div>
+
+                        <h4 class="text-lg font-black uppercase text-white group-hover:text-racing-red transition">
+                            ${escapeHtml(bike)}
+                        </h4>
+
+                        ${note ? `<p class="mt-2 text-xs font-bold text-neutral-300 bg-racing-black/80 border-l-2 border-racing-red px-2.5 py-1.5 rounded-r">${escapeHtml(note)}</p>` : ''}
+
+                        <!-- Mini Quick Spec Preview -->
+                        <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-racing-border text-xs">
+                            <div>
+                                <span class="text-neutral-500 font-bold uppercase block text-[10px]">Fork Comp / Rit</span>
+                                <span class="text-white font-extrabold">${escapeHtml(d['fork-compressione'] || '-')} / ${escapeHtml(d['fork-ritorno'] || '-')}</span>
+                            </div>
+                            <div>
+                                <span class="text-neutral-500 font-bold uppercase block text-[10px]">Shock Rit / Molla</span>
+                                <span class="text-white font-extrabold">${escapeHtml(d['shock-ritorno'] || '-')} / ${escapeHtml(d['shock-molla'] || '-')}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-2 flex items-center justify-end text-xs font-extrabold uppercase text-white group-hover:text-racing-red transition">
+                        <span>Apri Tabella Compilata →</span>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // ==========================================
+        // SHEET EDITOR & VIEWER LOGIC
+        // ==========================================
+        function getTodayFormatted() {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const yy = String(now.getFullYear()).slice(-2);
+            return `${dd}/${mm}/${yy}`;
+        }
+
+        function createNewSheet() {
+            const pilot = getPilot(currentPilotId);
+            if (!pilot) return;
+
+            currentSheetId = null;
+            clearSheetInputs();
+
+            // Pre-fill Date & Driver for speed
+            document.getElementById('field-date').value = getTodayFormatted();
+            document.getElementById('field-driver').value = pilot.name;
+
+            setSheetMode(true);
+            showView('view-sheet');
+        }
+
+        function openSavedSheet(sheetId) {
+            const pilot = getPilot(currentPilotId);
+            const sheet = getSheet(pilot, sheetId);
+            if (!sheet) return;
+
+            currentSheetId = sheet.id;
+            populateSheetInputs(sheet.data);
+            setSheetMode(false);
+            showView('view-sheet');
+        }
+
+        function switchToEditMode() {
+            setSheetMode(true);
+            showToast("Modalità modifica attiva");
+        }
+
+        function duplicateCurrentSheet() {
+            currentSheetId = null;
+            document.getElementById('field-date').value = getTodayFormatted();
+            setSheetMode(true);
+            showToast("Scheda duplicata: modifica i dati e salva");
+        }
+
+        function setSheetMode(edit) {
+            isEditMode = edit;
+            const pilot = getPilot(currentPilotId);
+            document.getElementById('toolbar-pilot-name').textContent = pilot ? pilot.name : '';
+
+            const badge = document.getElementById('sheet-mode-badge');
+            const viewActions = document.getElementById('view-mode-actions');
+            const editFooter = document.getElementById('edit-mode-footer');
+
+            SHEET_FIELDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.readOnly = !edit;
+                    if (edit) {
+                        el.classList.remove('cursor-default');
+                    } else {
+                        el.classList.add('cursor-default');
+                    }
+                }
+            });
+
+            if (edit) {
+                badge.textContent = currentSheetId ? 'Modifica Scheda' : 'Compilazione Nuova Scheda';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-racing-red text-white';
+                viewActions.classList.add('hidden');
+                editFooter.classList.remove('hidden');
+            } else {
+                badge.textContent = 'Scheda Salvata';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-white text-black';
+                viewActions.classList.remove('hidden');
+                editFooter.classList.add('hidden');
+            }
+        }
+
+        function clearSheetInputs() {
+            SHEET_FIELDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+        }
+
+        function populateSheetInputs(data) {
+            SHEET_FIELDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = (data && data[id]) ? data[id] : '';
+            });
+        }
+
+        function collectSheetInputs() {
+            const data = {};
+            SHEET_FIELDS.forEach(id => {
+                const el = document.getElementById(id);
+                data[id] = el ? el.value.trim() : '';
+            });
+            return data;
+        }
+
+        function saveSheet(andPrint) {
+            const pilot = getPilot(currentPilotId);
+            if (!pilot) return;
+
+            const formData = collectSheetInputs();
+
+            if (currentSheetId) {
+                // Update existing sheet
+                const existing = getSheet(pilot, currentSheetId);
+                if (existing) {
+                    existing.data = formData;
+                    existing.updatedAt = Date.now();
+                }
+            } else {
+                // Create new sheet at top of list
+                const newId = 'sheet_' + Date.now();
+                pilot.sheets.unshift({
+                    id: newId,
+                    updatedAt: Date.now(),
+                    data: formData
+                });
+                currentSheetId = newId;
+            }
+
+            saveData();
+            setSheetMode(false);
+            showToast("Scheda salvata nella cartella di " + pilot.name);
+
+            if (andPrint) {
+                setTimeout(() => {
+                    window.print();
+                }, 250);
+            }
+        }
+
+        function printCurrentSheet() {
+            window.print();
+        }
+
+        function shareCurrentSheet() {
+            const d = collectSheetInputs();
+            const lines = [
+                `📋 SCHEDA SOSPENSIONI - ${d['field-driver'] || 'PILOTA'}`,
+                `📅 Data: ${d['field-date'] || '-'} | 🏍️ Moto: ${[d['field-brand'], d['field-typ'], d['field-year']].filter(Boolean).join(' ') || '-'}`,
+                `🏁 Pista: ${d['field-track'] || '-'} | ⚖️ Kg x H: ${d['field-kgH'] || '-'}`,
+                d['field-quickNote'] ? `📝 Note: ${d['field-quickNote']}` : null,
+                ``,
+                `🔴 FORK (${d['fork-type'] || '-'})`,
+                `• Compressione: ${d['fork-compressione'] || '-'}`,
+                `• Ritorno: ${d['fork-ritorno'] || '-'}`,
+                `• Molle/Air: ${d['fork-molleAir'] || '-'} | P/C: ${d['fork-pc'] || '-'}`,
+                `• Oil Level: ${d['fork-oilLevel'] || '-'} (${d['fork-typeOil'] || '-'})`,
+                `• Sfilamento: ${d['fork-sfilamento'] || '-'}`,
+                ``,
+                `⚫ SHOCK (${d['shock-type'] || '-'})`,
+                `• Comp. Alte: ${d['shock-compAlte'] || '-'} | Basse: ${d['shock-compBasse'] || '-'}`,
+                `• Ritorno: ${d['shock-ritorno'] || '-'}`,
+                `• Molla: ${d['shock-molla'] || '-'} | P/C: ${d['shock-pc'] || '-'}`,
+                `• Neg. Senza: ${d['shock-negSenza'] || '-'} | Con pilot: ${d['shock-negCon'] || '-'}`,
+                ``,
+                `⚠️ CLICK CONTARE SEMPRE DA TUTTO CHIUSO!`
+            ].filter(line => line !== null).join('\n');
+
+            if (navigator.share) {
+                navigator.share({
+                    title: `Scheda Sospensioni - ${d['field-driver'] || 'Pilota'}`,
+                    text: lines
+                }).catch(() => {});
+            } else {
+                // Fallback copy to clipboard using textarea + execCommand for iframe safety
+                const ta = document.createElement('textarea');
+                ta.value = lines;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast("Riepilogo copiato! Incollalo su WhatsApp o Email");
+            }
+        }
+
+        // ==========================================
+        // MODALS (CREATE/RENAME PILOT & DELETE CONFIRM)
+        // ==========================================
+        function openPilotModal() {
+            pilotModalMode = 'create';
+            document.getElementById('pilot-modal-title').textContent = 'Nuova Cartella Pilota';
+            const input = document.getElementById('pilot-name-input');
+            input.value = '';
+            document.getElementById('pilot-modal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function openEditPilotModal() {
+            const pilot = getPilot(currentPilotId);
+            if (!pilot) return;
+            pilotModalMode = 'rename';
+            document.getElementById('pilot-modal-title').textContent = 'Rinomina Cartella Pilota';
+            const input = document.getElementById('pilot-name-input');
+            input.value = pilot.name;
+            document.getElementById('pilot-modal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closePilotModal() {
+            document.getElementById('pilot-modal').classList.add('hidden');
+        }
+
+        function confirmPilotModal() {
+            const input = document.getElementById('pilot-name-input');
+            const name = input.value.trim().toUpperCase();
+            if (!name) {
+                showToast("Inserisci il nome del pilota");
+                return;
+            }
+
+            if (pilotModalMode === 'create') {
+                const newPilot = {
+                    id: 'pilot_' + Date.now(),
+                    name: name,
+                    createdAt: Date.now(),
+                    sheets: []
+                };
+                appData.pilots.unshift(newPilot);
+                saveData();
+                closePilotModal();
+                openFolder(newPilot.id);
+                showToast("Cartella creata per " + name);
+            } else {
+                const pilot = getPilot(currentPilotId);
+                if (pilot) {
+                    pilot.name = name;
+                    saveData();
+                    document.getElementById('folder-pilot-name').textContent = name;
+                    closePilotModal();
+                    showToast("Cartella rinominata");
+                }
+            }
+        }
+
+        function requestDeletePilot(pilotId) {
+            const pilot = getPilot(pilotId);
+            if (!pilot) return;
+
+            document.getElementById('confirm-title').textContent = 'Elimina Cartella Pilota';
+            document.getElementById('confirm-message').textContent = `Vuoi eliminare la cartella di "${pilot.name}" e tutte le sue ${pilot.sheets.length} schede salvate?`;
+            document.getElementById('confirm-action-btn').onclick = () => {
+                appData.pilots = appData.pilots.filter(p => p.id !== pilotId);
+                saveData();
+                closeConfirmModal();
+                renderPilots();
+                showToast("Cartella eliminata");
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function requestDeleteSheet() {
+            const pilot = getPilot(currentPilotId);
+            if (!pilot || !currentSheetId) return;
+
+            document.getElementById('confirm-title').textContent = 'Elimina Scheda';
+            document.getElementById('confirm-message').textContent = 'Sei sicuro di voler eliminare definitivamente questa scheda sospensioni?';
+            document.getElementById('confirm-action-btn').onclick = () => {
+                pilot.sheets = pilot.sheets.filter(s => s.id !== currentSheetId);
+                saveData();
+                closeConfirmModal();
+                openFolder(pilot.id);
+                showToast("Scheda eliminata");
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // HELPERS
+        // ==========================================
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        // Initialize app on load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            renderPilots();
+        });
+    </script>
+</body>
+</html>
